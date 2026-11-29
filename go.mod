@@ -7,7 +7,7 @@ require (
 	github.com/Azure/azure-sdk-for-go/sdk/azidentity v1.15.0
 	github.com/alecthomas/kong v1.17.0
 	github.com/google/uuid v1.6.0
-	github.com/microsoft/kiota-abstractions-go v1.12.2
+	github.com/microsoft/kiota-abstractions-go v1.12.3
 	github.com/microsoft/kiota-authentication-azure-go v1.3.1
 	github.com/microsoftgraph/msgraph-sdk-go v1.107.0
 	github.com/modelcontextprotocol/go-sdk v1.8.0
@@ -15,14 +15,14 @@ require (
 	github.com/rs/cors v1.11.1
 	github.com/stretchr/testify v1.12.1
 	github.com/swaggo/swag v1.16.6
-	github.com/tdrn-org/go-cache v0.1.9
-	github.com/tdrn-org/go-conf v0.0.10
-	github.com/tdrn-org/go-config-toml v0.1.1
+	github.com/tdrn-org/go-cache v0.1.10
+	github.com/tdrn-org/go-conf v0.0.11
+	github.com/tdrn-org/go-config-toml v0.1.2
 	github.com/tdrn-org/go-database v0.1.12
-	github.com/tdrn-org/go-diff v0.1.6
+	github.com/tdrn-org/go-diff v0.1.7
 	github.com/tdrn-org/go-httpserver v0.1.7
 	github.com/tdrn-org/go-log v0.6.4
-	github.com/tdrn-org/go-paperless-ngx v0.1.2
+	github.com/tdrn-org/go-paperless-ngx v0.1.4
 	github.com/tdrn-org/go-tlsconf v0.0.15
 	github.com/thlib/go-timezone-local v0.1.0
 	golang.org/x/oauth2 v0.38.0
@@ -54,9 +54,9 @@ require (
 	github.com/kylelemons/godebug v1.1.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/maypok86/otter/v2 v2.4.0 // indirect
-	github.com/microsoft/kiota-http-go v1.7.0 // indirect
+	github.com/microsoft/kiota-http-go v1.7.1 // indirect
 	github.com/microsoft/kiota-serialization-form-go v1.1.8 // indirect
-	github.com/microsoft/kiota-serialization-json-go v1.1.5 // indirect
+	github.com/microsoft/kiota-serialization-json-go v1.1.6 // indirect
 	github.com/microsoft/kiota-serialization-multipart-go v1.1.7 // indirect
 	github.com/microsoft/kiota-serialization-text-go v1.1.8 // indirect
 	github.com/microsoftgraph/msgraph-sdk-go-core v1.4.1 // indirect
@@ -87,10 +87,10 @@ require (
 	golang.org/x/text v0.44.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	golang.org/x/tools v0.53.0 // indirect
-	modernc.org/libc v1.82.6 // indirect
+	modernc.org/libc v1.82.14 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
-	modernc.org/memory v1.13.0 // indirect
-	modernc.org/sqlite v1.62.0 // indirect
+	modernc.org/memory v1.13.1 // indirect
+	modernc.org/sqlite v1.63.0 // indirect
 	sigs.k8s.io/yaml v1.6.0 // indirect
 )
 
