@@ -45,6 +45,10 @@ func (f *fakeEmailProvider) GetEmail(_ context.Context, id string) (*domain.Emai
 	return nil, domain.ErrEntityNotFound
 }
 
+func (f *fakeEmailProvider) GetEmailAttachment(ctx context.Context, emailID, attachmentID string) (*domain.NamedEmailAttachment, []byte, error) {
+	return nil, nil, domain.ErrEntityNotFound
+}
+
 func newTestEmailSession(t *testing.T, provider domain.EmailProvider) *mcp.ClientSession {
 	t.Helper()
 	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "1.0"}, nil)

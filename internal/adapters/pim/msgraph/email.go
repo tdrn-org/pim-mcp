@@ -87,6 +87,27 @@ func (p *Provider) GetEmail(ctx context.Context, id string) (*domain.Email, erro
 	return email, nil
 }
 
+func (p *Provider) GetEmailAttachment(ctx context.Context, emailID, attachmentID string) (*domain.NamedEmailAttachment, []byte, error) {
+	client, err := p.graphClient(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	headers := newHeaders().WithDefaults().WithPreferTextContentType().Headers()
+	requestConfig := &users.ItemMessagesItemAttachmentsAttachmentItemRequestBuilderGetRequestConfiguration{
+		Headers: headers,
+	}
+	response, err := client.Me().Messages().ByMessageId(emailID).Attachments().ByAttachmentId(attachmentID).Get(ctx, requestConfig)
+	if err != nil {
+		return nil, nil, fmt.Errorf("get email attachment Graph API failure (cause: %w)", err)
+	}
+	fileAttachment, ok := response.(models.FileAttachmentable)
+	if !ok {
+		return nil, nil, fmt.Errorf("invalid email attachment request")
+	}
+	attachment := domain.NewNamedEmailAttachment(ptrString(fileAttachment.GetId()), ptrString(fileAttachment.GetName()), ptrString(fileAttachment.GetContentType()))
+	return &attachment, fileAttachment.GetContentBytes(), nil
+}
+
 func (p *Provider) UpdateEmail(ctx context.Context, id string, update domain.EmailUpdate) (*domain.Email, error) {
 	requestBuilder := mailRequestBuilder{Request: models.NewMessage()}
 	request := requestBuilder.
@@ -125,19 +146,34 @@ func (p *Provider) emailFromResponse(ctx context.Context, client *msgraphsdkgo.G
 			p.logger.Warn("failed to retrieve folder name", slog.Any("err", err))
 		}
 	}
+	attachmentModels := model.GetAttachments()
+	attachments := make([]domain.NamedEmailAttachment, 0, len(attachmentModels))
+	for _, attachmentModel := range attachmentModels {
+		fileAttacmentModel, ok := attachmentModel.(models.FileAttachmentable)
+		if !ok {
+			continue
+		}
+		id := ptrString(fileAttacmentModel.GetId())
+		name := ptrString(fileAttacmentModel.GetName())
+		contentType := ptrString(fileAttacmentModel.GetContentType())
+		if id != "" && name != "" {
+			attachments = append(attachments, domain.NewNamedEmailAttachment(id, name, contentType))
+		}
+	}
 	return &domain.Email{
-		ID:         ptrString(model.GetId()),
-		Subject:    ptrString(model.GetSubject()),
-		Body:       content,
-		From:       p.addressFromResponse(model.GetFrom()),
-		To:         p.addressesFromResponse(model.GetToRecipients()),
-		CC:         p.addressesFromResponse(model.GetCcRecipients()),
-		Folder:     folder,
-		ReceivedAt: ptrTime(model.GetReceivedDateTime()),
-		SentAt:     ptrTime(model.GetSentDateTime()),
-		IsRead:     ptrBool(model.GetIsRead(), true),
-		ThreadID:   ptrString(model.GetConversationId()),
-		Categories: ptrStrings(model.GetCategories()),
+		ID:          ptrString(model.GetId()),
+		Subject:     ptrString(model.GetSubject()),
+		Body:        content,
+		From:        p.addressFromResponse(model.GetFrom()),
+		To:          p.addressesFromResponse(model.GetToRecipients()),
+		CC:          p.addressesFromResponse(model.GetCcRecipients()),
+		Folder:      folder,
+		ReceivedAt:  ptrTime(model.GetReceivedDateTime()),
+		SentAt:      ptrTime(model.GetSentDateTime()),
+		IsRead:      ptrBool(model.GetIsRead(), true),
+		ThreadID:    ptrString(model.GetConversationId()),
+		Categories:  ptrStrings(model.GetCategories()),
+		Attachments: attachments,
 	}
 }
 

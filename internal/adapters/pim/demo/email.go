@@ -48,6 +48,10 @@ func (p *Provider) GetEmail(ctx context.Context, id string) (*domain.Email, erro
 	return email, nil
 }
 
+func (p *Provider) GetEmailAttachment(ctx context.Context, emailID, attachmentID string) (*domain.NamedEmailAttachment, []byte, error) {
+	return nil, nil, domain.ErrEntityNotFound
+}
+
 func (p *Provider) UpdateEmail(ctx context.Context, id string, update domain.EmailUpdate) (*domain.Email, error) {
 	email, ok := emailData[id]
 	if !ok {
@@ -113,13 +117,14 @@ var emailData map[string]*domain.Email = map[string]*domain.Email{
 		To: []domain.NamedEmailAddress{
 			domain.NewNamedEmailAddress("team@example.org", "Engineering Team"),
 		},
-		CC:         []domain.NamedEmailAddress{},
-		ReceivedAt: time.Date(2026, 6, 15, 9, 30, 0, 0, time.UTC),
-		SentAt:     time.Date(2026, 6, 15, 9, 28, 0, 0, time.UTC),
-		IsRead:     false,
-		Folder:     "Inbox",
-		ThreadID:   "thread-w1",
-		Categories: []string{"Red"},
+		CC:          []domain.NamedEmailAddress{},
+		ReceivedAt:  time.Date(2026, 6, 15, 9, 30, 0, 0, time.UTC),
+		SentAt:      time.Date(2026, 6, 15, 9, 28, 0, 0, time.UTC),
+		IsRead:      false,
+		Folder:      "Inbox",
+		ThreadID:    "thread-w1",
+		Categories:  []string{"Red"},
+		Attachments: []domain.NamedEmailAttachment{},
 	},
 	"e2": {
 		ID:      "e2",
@@ -132,12 +137,13 @@ var emailData map[string]*domain.Email = map[string]*domain.Email{
 		CC: []domain.NamedEmailAddress{
 			domain.NewNamedEmailAddress("finance@example.org", "Finance Department"),
 		},
-		ReceivedAt: time.Date(2026, 6, 14, 16, 45, 0, 0, time.UTC),
-		SentAt:     time.Date(2026, 6, 14, 16, 42, 0, 0, time.UTC),
-		IsRead:     true,
-		Folder:     "Inbox",
-		ThreadID:   "thread-b1",
-		Categories: []string{"Amber"},
+		ReceivedAt:  time.Date(2026, 6, 14, 16, 45, 0, 0, time.UTC),
+		SentAt:      time.Date(2026, 6, 14, 16, 42, 0, 0, time.UTC),
+		IsRead:      true,
+		Folder:      "Inbox",
+		ThreadID:    "thread-b1",
+		Categories:  []string{"Amber"},
+		Attachments: []domain.NamedEmailAttachment{},
 	},
 	"e3": {
 		ID:      "e3",
@@ -147,13 +153,14 @@ var emailData map[string]*domain.Email = map[string]*domain.Email{
 		To: []domain.NamedEmailAddress{
 			domain.NewNamedEmailAddress("accounts@example.org", "Accounts Payable"),
 		},
-		CC:         []domain.NamedEmailAddress{},
-		ReceivedAt: time.Date(2026, 6, 13, 8, 15, 0, 0, time.UTC),
-		SentAt:     time.Date(2026, 6, 13, 8, 12, 0, 0, time.UTC),
-		IsRead:     false,
-		Folder:     "Inbox",
-		ThreadID:   "thread-i1",
-		Categories: []string{"Yellow"},
+		CC:          []domain.NamedEmailAddress{},
+		ReceivedAt:  time.Date(2026, 6, 13, 8, 15, 0, 0, time.UTC),
+		SentAt:      time.Date(2026, 6, 13, 8, 12, 0, 0, time.UTC),
+		IsRead:      false,
+		Folder:      "Inbox",
+		ThreadID:    "thread-i1",
+		Categories:  []string{"Yellow"},
+		Attachments: []domain.NamedEmailAttachment{},
 	},
 	"e4": {
 		ID:      "e4",
@@ -163,13 +170,14 @@ var emailData map[string]*domain.Email = map[string]*domain.Email{
 		To: []domain.NamedEmailAddress{
 			domain.NewNamedEmailAddress("employee@example.org", "Employee Name"),
 		},
-		CC:         []domain.NamedEmailAddress{},
-		ReceivedAt: time.Date(2026, 6, 10, 14, 0, 0, 0, time.UTC),
-		SentAt:     time.Date(2026, 6, 10, 13, 55, 0, 0, time.UTC),
-		IsRead:     true,
-		Folder:     "Inbox",
-		ThreadID:   "thread-t1",
-		Categories: []string{"Green"},
+		CC:          []domain.NamedEmailAddress{},
+		ReceivedAt:  time.Date(2026, 6, 10, 14, 0, 0, 0, time.UTC),
+		SentAt:      time.Date(2026, 6, 10, 13, 55, 0, 0, time.UTC),
+		IsRead:      true,
+		Folder:      "Inbox",
+		ThreadID:    "thread-t1",
+		Categories:  []string{"Green"},
+		Attachments: []domain.NamedEmailAttachment{},
 	},
 	"e5": {
 		ID:      "e5",
@@ -182,10 +190,11 @@ var emailData map[string]*domain.Email = map[string]*domain.Email{
 		CC: []domain.NamedEmailAddress{
 			domain.NewNamedEmailAddress("cto@example.org", "Chief Technology Officer"),
 		},
-		ReceivedAt: time.Date(2026, 6, 15, 7, 0, 0, 0, time.UTC),
-		SentAt:     time.Date(2026, 6, 15, 6, 58, 0, 0, time.UTC),
-		IsRead:     false,
-		ThreadID:   "thread-s1",
-		Categories: []string{},
+		ReceivedAt:  time.Date(2026, 6, 15, 7, 0, 0, 0, time.UTC),
+		SentAt:      time.Date(2026, 6, 15, 6, 58, 0, 0, time.UTC),
+		IsRead:      false,
+		ThreadID:    "thread-s1",
+		Categories:  []string{},
+		Attachments: []domain.NamedEmailAttachment{},
 	},
 }

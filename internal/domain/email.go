@@ -23,18 +23,19 @@ import (
 )
 
 type Email struct {
-	ID         string
-	Subject    string
-	Body       string
-	From       NamedEmailAddress
-	To         []NamedEmailAddress
-	CC         []NamedEmailAddress
-	Folder     string
-	ReceivedAt time.Time
-	SentAt     time.Time
-	IsRead     bool
-	ThreadID   string
-	Categories []string
+	ID          string
+	Subject     string
+	Body        string
+	From        NamedEmailAddress
+	To          []NamedEmailAddress
+	CC          []NamedEmailAddress
+	Folder      string
+	ReceivedAt  time.Time
+	SentAt      time.Time
+	IsRead      bool
+	ThreadID    string
+	Categories  []string
+	Attachments []NamedEmailAttachment
 }
 
 func (e *Email) String() string {
@@ -54,6 +55,20 @@ func (e *Email) Empty() bool {
 	return e.ID == ""
 }
 
+type NamedEmailAttachment struct {
+	ID          string
+	Name        string
+	ContentType string
+}
+
+func NewNamedEmailAttachment(id, name, contentType string) NamedEmailAttachment {
+	return NamedEmailAttachment{
+		ID:          id,
+		Name:        name,
+		ContentType: contentType,
+	}
+}
+
 // EmailUpdate beschreibt, welche Felder einer Mail geändert werden sollen.
 // Nur non-nil Felder werden angewandt (PATCH-Semantik).
 // Aktuell nur IsRead — erweiterbar wie TaskUpdate.
@@ -64,6 +79,7 @@ type EmailUpdate struct {
 type EmailProvider interface {
 	SearchEmails(ctx context.Context, filter EmailFilter) ([]*Email, error)
 	GetEmail(ctx context.Context, id string) (*Email, error)
+	GetEmailAttachment(ctx context.Context, emailID, attachmentID string) (*NamedEmailAttachment, []byte, error)
 }
 
 type EmailWriteProvider interface {
