@@ -18,6 +18,8 @@ package mcp
 
 import (
 	"context"
+	"encoding/base64"
+	"fmt"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -102,9 +104,13 @@ func addUploadDocumentTool(server *mcp.Server, provider domain.DocumentWriteProv
 		Description: "Uploads a new document to the DMS. The document content is provided as base64-encoded bytes. Requires write access (access_mode = read_write).",
 	}
 	handler := func(ctx context.Context, req *mcp.CallToolRequest, params *UploadDocumentParams) (*mcp.CallToolResult, any, error) {
+		document, err := base64.StdEncoding.DecodeString(params.Document)
+		if err != nil {
+			return nil, nil, fmt.Errorf("invalid document content (cause: %w)", err)
+		}
 		create := domain.DocumentCreate{
 			Title:         params.Title,
-			Document:      []byte(params.Document),
+			Document:      document,
 			FileName:      params.FileName,
 			Tags:          params.Tags,
 			Correspondent: params.Correspondent,
