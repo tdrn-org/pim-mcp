@@ -64,7 +64,7 @@ All tools use StreamableHTTP transport at the `/mcp` endpoint. Authentication vi
 
 | Tool | Parameters | Returns |
 |------|-----------|---------|
-| `searchEmails` | `query?`, `unread_only?`, `folder?`, `since?`, `limit?` | `{emails: [...]}` |
+| `searchEmails` | `query?`, `unread_only?`, `folder?`, `since?`, `category?`, `limit?` | `{emails: [...]}` |
 | `getEmail` | `id` | Single `Email` |
 | `updateEmail` | `id`, `is_read` | Updated `Email` 🔐 |
 

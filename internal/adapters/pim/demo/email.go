@@ -21,6 +21,7 @@ import (
 	"iter"
 	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/tdrn-org/pim-mcp/internal/application"
@@ -34,6 +35,7 @@ func (p *Provider) SearchEmails(ctx context.Context, filter domain.EmailFilter) 
 	emailList = application.Match(emailList, filter.Query, application.EntityFilterFunc[*domain.Email](application.EmailFilterFunc))
 	emailList = filterByUnreadOnly(emailList, filter.UnreadOnly)
 	emailList = filterBySince(emailList, filter.Since)
+	emailList = filterByCategory(emailList, filter.Category)
 	emailList = application.Limit(emailList, filter.Limit)
 	return slices.Collect(emailList), nil
 }
@@ -79,6 +81,21 @@ func filterBySince(in iter.Seq[*domain.Email], since *time.Time) iter.Seq[*domai
 	return func(yield func(*domain.Email) bool) {
 		for email := range in {
 			if !email.ReceivedAt.Before(*since) {
+				if !yield(email) {
+					return
+				}
+			}
+		}
+	}
+}
+
+func filterByCategory(in iter.Seq[*domain.Email], category *string) iter.Seq[*domain.Email] {
+	if category == nil || *category == "" {
+		return in
+	}
+	return func(yield func(*domain.Email) bool) {
+		for email := range in {
+			if slices.ContainsFunc(email.Categories, func(c string) bool { return strings.EqualFold(c, *category) }) {
 				if !yield(email) {
 					return
 				}
