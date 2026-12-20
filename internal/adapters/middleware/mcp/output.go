@@ -61,3 +61,25 @@ func toNamedEmailAddressOutputs(neas []domain.NamedEmailAddress) []NamedEmailAdd
 	}
 	return outputs
 }
+
+type EmailAttachmentOutput struct {
+	ID          string `json:"id" jsonschema:"The ID of the attachment."`
+	Name        string `json:"name" jsonschema:"The file name of the attachment."`
+	ContentType string `json:"content_type" jsonschema:"The MIME content type of the attachment."`
+}
+
+func toEmailAttachmentOutput(nea domain.NamedEmailAttachment) EmailAttachmentOutput {
+	return EmailAttachmentOutput{
+		ID:          nea.ID,
+		Name:        nea.Name,
+		ContentType: nea.ContentType,
+	}
+}
+
+func toEmailAttachmentOutputs(neas []domain.NamedEmailAttachment) []EmailAttachmentOutput {
+	outputs := make([]EmailAttachmentOutput, 0, len(neas))
+	for _, nea := range neas {
+		outputs = append(outputs, toEmailAttachmentOutput(nea))
+	}
+	return outputs
+}

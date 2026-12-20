@@ -29,6 +29,8 @@ import (
 type fakeEmailProvider struct {
 	searchFilter domain.EmailFilter
 	emails       []*domain.Email
+	attachment   *domain.NamedEmailAttachment
+	content      []byte
 }
 
 func (f *fakeEmailProvider) SearchEmails(_ context.Context, filter domain.EmailFilter) ([]*domain.Email, error) {
@@ -45,8 +47,11 @@ func (f *fakeEmailProvider) GetEmail(_ context.Context, id string) (*domain.Emai
 	return nil, domain.ErrEntityNotFound
 }
 
-func (f *fakeEmailProvider) GetEmailAttachment(ctx context.Context, emailID, attachmentID string) (*domain.NamedEmailAttachment, []byte, error) {
-	return nil, nil, domain.ErrEntityNotFound
+func (f *fakeEmailProvider) GetEmailAttachment(_ context.Context, emailID, attachmentID string) (*domain.NamedEmailAttachment, []byte, error) {
+	if f.attachment == nil || f.attachment.ID != attachmentID {
+		return nil, nil, domain.ErrEntityNotFound
+	}
+	return f.attachment, f.content, nil
 }
 
 func newTestEmailSession(t *testing.T, provider domain.EmailProvider) *mcp.ClientSession {
@@ -124,4 +129,100 @@ func TestEmailOutputsDoNotShareCategorySlice(t *testing.T) {
 	require.Equal(t, []string{"Judy"}, summary.Emails[0].Categories)
 	output := toEmailOutput(email)
 	require.Equal(t, []string{"Judy"}, output.Categories)
+}
+
+func TestGetEmailToolReturnsAttachments(t *testing.T) {
+	provider := &fakeEmailProvider{
+		emails: []*domain.Email{
+			{
+				ID:      "e1",
+				Subject: "Winter Impression",
+				Attachments: []domain.NamedEmailAttachment{
+					domain.NewNamedEmailAttachment("a1", "IMG_8979.jpeg", "image/jpeg"),
+				},
+			},
+		},
+	}
+	clientSession := newTestEmailSession(t, provider)
+	result, err := clientSession.CallTool(t.Context(), &mcp.CallToolParams{
+		Name:      "getEmail",
+		Arguments: map[string]any{"id": "e1"},
+	})
+	require.NoError(t, err)
+	require.False(t, result.IsError)
+	outputBytes, err := json.Marshal(result.StructuredContent)
+	require.NoError(t, err)
+	var output EmailOutput
+	require.NoError(t, json.Unmarshal(outputBytes, &output))
+	require.Len(t, output.Attachments, 1)
+	require.Equal(t, "a1", output.Attachments[0].ID)
+	require.Equal(t, "IMG_8979.jpeg", output.Attachments[0].Name)
+	require.Equal(t, "image/jpeg", output.Attachments[0].ContentType)
+}
+
+func TestGetEmailAttachmentToolReturnsImageContent(t *testing.T) {
+	attachment := domain.NewNamedEmailAttachment("a1", "IMG_8979.jpeg", "image/jpeg")
+	provider := &fakeEmailProvider{attachment: &attachment, content: []byte{0xff, 0xd8, 0xff, 0xe0}}
+	clientSession := newTestEmailSession(t, provider)
+	result, err := clientSession.CallTool(t.Context(), &mcp.CallToolParams{
+		Name:      "getEmailAttachment",
+		Arguments: map[string]any{"email_id": "e1", "attachment_id": "a1"},
+	})
+	require.NoError(t, err)
+	require.False(t, result.IsError)
+	outputBytes, err := json.Marshal(result.StructuredContent)
+	require.NoError(t, err)
+	var output EmailAttachmentContentOutput
+	require.NoError(t, json.Unmarshal(outputBytes, &output))
+	require.Equal(t, "a1", output.ID)
+	require.Equal(t, "image/jpeg", output.ContentType)
+	require.Equal(t, 4, output.Size)
+	var text *mcp.TextContent
+	var image *mcp.ImageContent
+	for _, content := range result.Content {
+		switch c := content.(type) {
+		case *mcp.TextContent:
+			text = c
+		case *mcp.ImageContent:
+			image = c
+		}
+	}
+	require.NotNil(t, text)
+	require.Contains(t, text.Text, "IMG_8979.jpeg")
+	require.NotNil(t, image)
+	require.Equal(t, "image/jpeg", image.MIMEType)
+	require.Equal(t, provider.content, image.Data)
+}
+
+func TestGetEmailAttachmentToolReturnsEmbeddedResource(t *testing.T) {
+	attachment := domain.NewNamedEmailAttachment("a1", "invoice.pdf", "application/pdf")
+	provider := &fakeEmailProvider{attachment: &attachment, content: []byte("%PDF-1.7")}
+	clientSession := newTestEmailSession(t, provider)
+	result, err := clientSession.CallTool(t.Context(), &mcp.CallToolParams{
+		Name:      "getEmailAttachment",
+		Arguments: map[string]any{"email_id": "e1", "attachment_id": "a1"},
+	})
+	require.NoError(t, err)
+	require.False(t, result.IsError)
+	var embedded *mcp.EmbeddedResource
+	for _, content := range result.Content {
+		if resource, ok := content.(*mcp.EmbeddedResource); ok {
+			embedded = resource
+		}
+	}
+	require.NotNil(t, embedded)
+	require.Equal(t, "application/pdf", embedded.Resource.MIMEType)
+	require.Equal(t, provider.content, embedded.Resource.Blob)
+	require.Contains(t, embedded.Resource.URI, "invoice.pdf")
+}
+
+func TestGetEmailAttachmentToolNotFound(t *testing.T) {
+	provider := &fakeEmailProvider{}
+	clientSession := newTestEmailSession(t, provider)
+	result, err := clientSession.CallTool(t.Context(), &mcp.CallToolParams{
+		Name:      "getEmailAttachment",
+		Arguments: map[string]any{"email_id": "e1", "attachment_id": "missing"},
+	})
+	require.NoError(t, err)
+	require.True(t, result.IsError)
 }

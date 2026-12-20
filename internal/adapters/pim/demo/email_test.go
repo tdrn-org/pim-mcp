@@ -51,3 +51,20 @@ func TestSearchEmailsEmptyCategoryIsIgnored(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, filteredEmails, len(allEmails))
 }
+
+func TestGetEmailAttachment(t *testing.T) {
+	provider := &Provider{}
+	attachment, content, err := provider.GetEmailAttachment(context.Background(), "e3", "a3")
+	require.NoError(t, err)
+	require.Equal(t, "invoice-2026-0642.pdf", attachment.Name)
+	require.Equal(t, "application/pdf", attachment.ContentType)
+	require.NotEmpty(t, content)
+}
+
+func TestGetEmailAttachmentNotFound(t *testing.T) {
+	provider := &Provider{}
+	_, _, err := provider.GetEmailAttachment(context.Background(), "e3", "unknown")
+	require.ErrorIs(t, err, domain.ErrEntityNotFound)
+	_, _, err = provider.GetEmailAttachment(context.Background(), "unknown", "a3")
+	require.ErrorIs(t, err, domain.ErrEntityNotFound)
+}
