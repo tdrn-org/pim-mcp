@@ -29,7 +29,9 @@ import (
 )
 
 type fakeDMSProvider struct {
-	uploads []domain.DocumentCreate
+	uploads  []domain.DocumentCreate
+	document []byte
+	filename string
 }
 
 func (f *fakeDMSProvider) SearchDocuments(_ context.Context, _ domain.DocumentFilter) ([]*domain.DocumentSummary, error) {
@@ -41,7 +43,10 @@ func (f *fakeDMSProvider) GetDocument(_ context.Context, _ string) (*domain.Docu
 }
 
 func (f *fakeDMSProvider) DownloadDocument(_ context.Context, _ string) ([]byte, string, error) {
-	return nil, "", domain.ErrEntityNotFound
+	if f.document == nil {
+		return nil, "", domain.ErrEntityNotFound
+	}
+	return f.document, f.filename, nil
 }
 
 func (f *fakeDMSProvider) UploadDocument(_ context.Context, create domain.DocumentCreate) (*domain.DocumentSummary, error) {
@@ -127,4 +132,62 @@ func TestUploadDocumentRequiresWriteAccess(t *testing.T) {
 	require.Contains(t, names, "getDocument")
 	require.Contains(t, names, "downloadDocument")
 	require.False(t, slices.Contains(names, "uploadDocument"))
+}
+
+func TestDownloadDocumentReturnsEmbeddedResource(t *testing.T) {
+	provider := &fakeDMSProvider{document: []byte("%PDF-1.7\nbinary \x00\x01\x02 content"), filename: "invoice.pdf"}
+	clientSession := newTestDocumentSession(t, domain.ReadOnly, provider)
+	result, err := clientSession.CallTool(t.Context(), &mcp.CallToolParams{
+		Name:      "downloadDocument",
+		Arguments: map[string]any{"id": "d1"},
+	})
+	require.NoError(t, err)
+	require.False(t, result.IsError)
+	outputBytes, err := json.Marshal(result.StructuredContent)
+	require.NoError(t, err)
+	var output DownloadDocumentOutput
+	require.NoError(t, json.Unmarshal(outputBytes, &output))
+	require.Equal(t, "invoice.pdf", output.Filename)
+	require.Equal(t, len(provider.document), output.Size)
+	var embedded *mcp.EmbeddedResource
+	for _, content := range result.Content {
+		if resource, ok := content.(*mcp.EmbeddedResource); ok {
+			embedded = resource
+		}
+	}
+	require.NotNil(t, embedded)
+	require.Equal(t, "application/pdf", embedded.Resource.MIMEType)
+	require.Equal(t, provider.document, embedded.Resource.Blob)
+	require.Contains(t, embedded.Resource.URI, "invoice.pdf")
+}
+
+func TestDownloadDocumentReturnsImageContent(t *testing.T) {
+	provider := &fakeDMSProvider{document: []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"), filename: "scan.png"}
+	clientSession := newTestDocumentSession(t, domain.ReadOnly, provider)
+	result, err := clientSession.CallTool(t.Context(), &mcp.CallToolParams{
+		Name:      "downloadDocument",
+		Arguments: map[string]any{"id": "d1"},
+	})
+	require.NoError(t, err)
+	require.False(t, result.IsError)
+	var image *mcp.ImageContent
+	for _, content := range result.Content {
+		if img, ok := content.(*mcp.ImageContent); ok {
+			image = img
+		}
+	}
+	require.NotNil(t, image)
+	require.Equal(t, "image/png", image.MIMEType)
+	require.Equal(t, provider.document, image.Data)
+}
+
+func TestDownloadDocumentNotFound(t *testing.T) {
+	provider := &fakeDMSProvider{}
+	clientSession := newTestDocumentSession(t, domain.ReadOnly, provider)
+	result, err := clientSession.CallTool(t.Context(), &mcp.CallToolParams{
+		Name:      "downloadDocument",
+		Arguments: map[string]any{"id": "missing"},
+	})
+	require.NoError(t, err)
+	require.True(t, result.IsError)
 }

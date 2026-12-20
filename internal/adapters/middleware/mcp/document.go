@@ -20,6 +20,9 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -83,17 +86,37 @@ func addGetDocumentTool(server *mcp.Server, provider domain.DocumentProvider) {
 func addDownloadDocumentTool(server *mcp.Server, provider domain.DocumentProvider) {
 	tool := &mcp.Tool{
 		Name:        "downloadDocument",
-		Description: "Downloads the original document file for the given ID. Returns the file content and filename.",
+		Description: "Downloads the original document file for the given ID. The file content is returned as image content for images and as embedded resource for anything else, together with the file name and size.",
 	}
 	handler := func(ctx context.Context, req *mcp.CallToolRequest, params *DownloadDocumentParams) (*mcp.CallToolResult, any, error) {
 		data, filename, err := provider.DownloadDocument(ctx, params.ID)
 		if err != nil {
 			return nil, nil, err
 		}
-		return nil, &DownloadDocumentOutput{
+		contentType := http.DetectContentType(data)
+		output := &DownloadDocumentOutput{
 			Filename: filename,
 			Size:     len(data),
-		}, nil
+		}
+		result := &mcp.CallToolResult{
+			Content: []mcp.Content{
+				&mcp.TextContent{
+					Text: fmt.Sprintf("Document %q (%s, %d bytes)", filename, contentType, len(data)),
+				},
+			},
+		}
+		if strings.HasPrefix(contentType, "image/") {
+			result.Content = append(result.Content, &mcp.ImageContent{Data: data, MIMEType: contentType})
+		} else {
+			result.Content = append(result.Content, &mcp.EmbeddedResource{
+				Resource: &mcp.ResourceContents{
+					URI:      fmt.Sprintf("pim-mcp://document/%s/%s", url.PathEscape(params.ID), url.PathEscape(filename)),
+					MIMEType: contentType,
+					Blob:     data,
+				},
+			})
+		}
+		return result, output, nil
 	}
 	mcp.AddTool(server, tool, handler)
 }
