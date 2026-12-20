@@ -102,6 +102,7 @@ var emailData map[string]*domain.Email = map[string]*domain.Email{
 		IsRead:     false,
 		Folder:     "Inbox",
 		ThreadID:   "thread-w1",
+		Categories: []string{"Red"},
 	},
 	"e2": {
 		ID:      "e2",
@@ -119,6 +120,7 @@ var emailData map[string]*domain.Email = map[string]*domain.Email{
 		IsRead:     true,
 		Folder:     "Inbox",
 		ThreadID:   "thread-b1",
+		Categories: []string{"Amber"},
 	},
 	"e3": {
 		ID:      "e3",
@@ -134,6 +136,7 @@ var emailData map[string]*domain.Email = map[string]*domain.Email{
 		IsRead:     false,
 		Folder:     "Inbox",
 		ThreadID:   "thread-i1",
+		Categories: []string{"Yellow"},
 	},
 	"e4": {
 		ID:      "e4",
@@ -149,6 +152,7 @@ var emailData map[string]*domain.Email = map[string]*domain.Email{
 		IsRead:     true,
 		Folder:     "Inbox",
 		ThreadID:   "thread-t1",
+		Categories: []string{"Green"},
 	},
 	"e5": {
 		ID:      "e5",
@@ -165,5 +169,6 @@ var emailData map[string]*domain.Email = map[string]*domain.Email{
 		SentAt:     time.Date(2026, 6, 15, 6, 58, 0, 0, time.UTC),
 		IsRead:     false,
 		ThreadID:   "thread-s1",
+		Categories: []string{},
 	},
 }

@@ -159,6 +159,13 @@ func ptrString(p *string) string {
 	return *p
 }
 
+func ptrStrings(p []string) []string {
+	if p == nil {
+		return []string{}
+	}
+	return p
+}
+
 func ptrBool(p *bool, v bool) bool {
 	if p == nil {
 		return v

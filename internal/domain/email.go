@@ -34,6 +34,7 @@ type Email struct {
 	SentAt     time.Time
 	IsRead     bool
 	ThreadID   string
+	Categories []string
 }
 
 func (e *Email) String() string {
