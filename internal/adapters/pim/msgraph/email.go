@@ -156,6 +156,23 @@ func (p *Provider) addressFromResponse(model models.Recipientable) domain.NamedE
 
 func (p *Provider) emailFilterRequestConfig(filter domain.EmailFilter) *users.ItemMessagesRequestBuilderGetRequestConfiguration {
 	search, limit := standardFilterPtr(filter.StandardFilter)
+	headers := newHeaders().WithDefaults().WithPreferTextContentType().Headers()
+	requestConfig := &users.ItemMessagesRequestBuilderGetRequestConfiguration{
+		QueryParameters: &users.ItemMessagesRequestBuilderGetQueryParameters{
+			Search: search,
+			Filter: emailFilterParam(filter),
+			Top:    limit,
+			Count:  boolPtr(true),
+		},
+		Headers: headers,
+	}
+	return requestConfig
+}
+
+// emailFilterParam builds the Graph $filter expression for the given email
+// filter. String values are escaped so that they can be safely embedded in the
+// expression.
+func emailFilterParam(filter domain.EmailFilter) *string {
 	filterParts := make([]string, 0)
 	if filter.UnreadOnly {
 		filterParts = append(filterParts, "(isRead eq false)")
@@ -164,21 +181,14 @@ func (p *Provider) emailFilterRequestConfig(filter domain.EmailFilter) *users.It
 		formattedDate := filter.Since.UTC().Format(time.RFC3339)
 		filterParts = append(filterParts, fmt.Sprintf("(receivedDateTime ge %s)", formattedDate))
 	}
-	var filterParam *string
-	if len(filterParts) > 0 {
-		filterParam = stringPtr(strings.Join(filterParts, " and "))
+	if filter.Category != nil && *filter.Category != "" {
+		category := strings.ReplaceAll(*filter.Category, "'", "''")
+		filterParts = append(filterParts, fmt.Sprintf("(categories/any(c:c eq '%s'))", category))
 	}
-	headers := newHeaders().WithDefaults().WithPreferTextContentType().Headers()
-	requestConfig := &users.ItemMessagesRequestBuilderGetRequestConfiguration{
-		QueryParameters: &users.ItemMessagesRequestBuilderGetQueryParameters{
-			Search: search,
-			Filter: filterParam,
-			Top:    limit,
-			Count:  boolPtr(true),
-		},
-		Headers: headers,
+	if len(filterParts) == 0 {
+		return nil
 	}
-	return requestConfig
+	return stringPtr(strings.Join(filterParts, " and "))
 }
 
 type mailRequestBuilder struct {

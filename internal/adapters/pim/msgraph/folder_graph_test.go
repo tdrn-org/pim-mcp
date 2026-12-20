@@ -186,6 +186,7 @@ func TestGraphMailFolderClientMessagesFailure(t *testing.T) {
 
 func TestMailFolderMessagesRequestConfig(t *testing.T) {
 	since := time.Date(2026, 11, 7, 0, 0, 0, 0, time.UTC)
+	category := "Judy"
 	tests := []struct {
 		name           string
 		filter         domain.EmailFilter
@@ -197,6 +198,16 @@ func TestMailFolderMessagesRequestConfig(t *testing.T) {
 			"unread only and since",
 			domain.EmailFilter{UnreadOnly: true, Since: &since},
 			"(isRead eq false) and (receivedDateTime ge 2026-11-07T00:00:00Z)",
+		},
+		{
+			"category",
+			domain.EmailFilter{Category: &category},
+			"(categories/any(c:c eq 'Judy'))",
+		},
+		{
+			"unread only and category",
+			domain.EmailFilter{UnreadOnly: true, Category: &category},
+			"(isRead eq false) and (categories/any(c:c eq 'Judy'))",
 		},
 	}
 	for _, test := range tests {

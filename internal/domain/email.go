@@ -76,4 +76,5 @@ type EmailFilter struct {
 	UnreadOnly bool
 	Folder     *string
 	Since      *time.Time
+	Category   *string
 }

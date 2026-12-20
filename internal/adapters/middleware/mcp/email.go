@@ -48,6 +48,7 @@ func addSearchEmailsTool(server *mcp.Server, provider domain.EmailProvider) {
 			UnreadOnly: params.UnreadOnly,
 			Folder:     params.Folder,
 			Since:      params.Since,
+			Category:   params.Category,
 		}
 		emails, err := provider.SearchEmails(ctx, filter)
 		if err != nil {
@@ -79,6 +80,7 @@ type SearchEmailsParams struct {
 	UnreadOnly bool       `json:"unread_only,omitempty" jsonschema:"If true only unread emails are returned. Defaults to false."`
 	Folder     *string    `json:"folder,omitempty"      jsonschema:"The folder to search in. Defaults to 'inbox'."`
 	Since      *time.Time `json:"since,omitempty"       jsonschema:"Only return emails received at or after this time. Use RFC3339 format (e.g. 2026-06-07T00:00:00Z). Defaults to 30 days ago."`
+	Category   *string    `json:"category,omitempty"    jsonschema:"Only return emails carrying this category (case-insensitive exact match)."`
 }
 
 type GetEmailParams struct {
@@ -99,6 +101,7 @@ type EmailSummaryOutput struct {
 	ReceivedAt time.Time                 `json:"received_at" jsonschema:"The receive time of the email (RFC3339 format)."`
 	SentAt     time.Time                 `json:"sent_at" jsonschema:"The sent time of the email (RFC3339 format)."`
 	IsRead     bool                      `json:"is_read" jsonschema:"The read status of the email"`
+	Categories []string                  `json:"categories" jsonschema:"The categories assigned to the email"`
 }
 
 type EmailOutput struct {
@@ -113,6 +116,7 @@ type EmailOutput struct {
 	SentAt     time.Time                 `json:"sent_at" jsonschema:"The sent time of the email (RFC3339 format)."`
 	IsRead     bool                      `json:"is_read" jsonschema:"The read status of the email"`
 	ThreadID   string                    `json:"thread_id" jsonschema:"The thread ID of the email"`
+	Categories []string                  `json:"categories" jsonschema:"The categories assigned to the email"`
 }
 
 func toEmailSummaryOutputs(emails []*domain.Email) *SearchEmailOutput {
@@ -128,6 +132,7 @@ func toEmailSummaryOutputs(emails []*domain.Email) *SearchEmailOutput {
 			ReceivedAt: email.ReceivedAt,
 			SentAt:     email.SentAt,
 			IsRead:     email.IsRead,
+			Categories: email.Categories,
 		}
 		outputs = append(outputs, output)
 	}
@@ -147,6 +152,7 @@ func toEmailOutput(email *domain.Email) *EmailOutput {
 		SentAt:     email.SentAt,
 		IsRead:     email.IsRead,
 		ThreadID:   email.ThreadID,
+		Categories: email.Categories,
 	}
 	return output
 }

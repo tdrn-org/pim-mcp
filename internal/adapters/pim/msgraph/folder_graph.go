@@ -19,8 +19,6 @@ package msgraph
 import (
 	"context"
 	"fmt"
-	"strings"
-	"time"
 
 	msgraphsdkgo "github.com/microsoftgraph/msgraph-sdk-go"
 	"github.com/microsoftgraph/msgraph-sdk-go/models"
@@ -79,23 +77,11 @@ func (c *graphMailFolderClient) messages(ctx context.Context, folderID string, f
 // a folder scoped message search.
 func mailFolderMessagesRequestConfig(filter domain.EmailFilter) *users.ItemMailFoldersItemMessagesRequestBuilderGetRequestConfiguration {
 	search, limit := standardFilterPtr(filter.StandardFilter)
-	filterParts := make([]string, 0)
-	if filter.UnreadOnly {
-		filterParts = append(filterParts, "(isRead eq false)")
-	}
-	if filter.Since != nil && !filter.Since.IsZero() {
-		formattedDate := filter.Since.UTC().Format(time.RFC3339)
-		filterParts = append(filterParts, fmt.Sprintf("(receivedDateTime ge %s)", formattedDate))
-	}
-	var filterParam *string
-	if len(filterParts) > 0 {
-		filterParam = stringPtr(strings.Join(filterParts, " and "))
-	}
 	headers := newHeaders().WithDefaults().WithPreferTextContentType().Headers()
 	return &users.ItemMailFoldersItemMessagesRequestBuilderGetRequestConfiguration{
 		QueryParameters: &users.ItemMailFoldersItemMessagesRequestBuilderGetQueryParameters{
 			Search: search,
-			Filter: filterParam,
+			Filter: emailFilterParam(filter),
 			Top:    limit,
 			Count:  boolPtr(true),
 		},
