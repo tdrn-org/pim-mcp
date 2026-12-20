@@ -14,7 +14,7 @@ PIM-MCP is an [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) s
 
 | Domain | Read Tools | Write Tools |
 |--------|-----------|-------------|
-| 📧 Email | `searchEmails`, `getEmail` | `updateEmail` (mark read) |
+| 📧 Email | `searchEmails`, `getEmail`, `getEmailAttachment` | `updateEmail` (mark read) |
 | 📅 Calendar | `searchEvents`, `getEvent` | `createEvent` |
 | ✅ Tasks | `searchTasks`, `getTask` | `createTask`, `updateTask` |
 | 👤 Contacts | `searchContacts`, `getContact` | — |
@@ -65,7 +65,8 @@ All tools use StreamableHTTP transport at the `/mcp` endpoint. Authentication vi
 | Tool | Parameters | Returns |
 |------|-----------|---------|
 | `searchEmails` | `query?`, `unread_only?`, `folder?`, `since?`, `category?`, `limit?` | `{emails: [...]}` |
-| `getEmail` | `id` | Single `Email` |
+| `getEmail` | `id` | Single `Email` (including attachment metadata) |
+| `getEmailAttachment` | `email_id`, `attachment_id` | Attachment metadata and content (images as image content, everything else as embedded resource) |
 | `updateEmail` | `id`, `is_read` | Updated `Email` 🔐 |
 
 ### Calendar

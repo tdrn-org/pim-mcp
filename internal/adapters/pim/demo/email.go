@@ -18,6 +18,7 @@ package demo
 
 import (
 	"context"
+	"encoding/base64"
 	"iter"
 	"maps"
 	"slices"
@@ -49,6 +50,19 @@ func (p *Provider) GetEmail(ctx context.Context, id string) (*domain.Email, erro
 }
 
 func (p *Provider) GetEmailAttachment(ctx context.Context, emailID, attachmentID string) (*domain.NamedEmailAttachment, []byte, error) {
+	email, ok := emailData[emailID]
+	if !ok {
+		return nil, nil, domain.ErrEntityNotFound
+	}
+	for _, attachment := range email.Attachments {
+		if attachment.ID == attachmentID {
+			content, ok := emailAttachmentData[attachmentID]
+			if !ok {
+				return nil, nil, domain.ErrEntityNotFound
+			}
+			return &attachment, content, nil
+		}
+	}
 	return nil, nil, domain.ErrEntityNotFound
 }
 
@@ -108,6 +122,19 @@ func filterByCategory(in iter.Seq[*domain.Email], category *string) iter.Seq[*do
 	}
 }
 
+var emailAttachmentData = map[string][]byte{
+	"a2": mustDecodeBase64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="),
+	"a3": []byte("%PDF-1.4 demo invoice"),
+}
+
+func mustDecodeBase64(value string) []byte {
+	decoded, err := base64.StdEncoding.DecodeString(value)
+	if err != nil {
+		panic(err)
+	}
+	return decoded
+}
+
 var emailData map[string]*domain.Email = map[string]*domain.Email{
 	"e1": {
 		ID:      "e1",
@@ -137,13 +164,15 @@ var emailData map[string]*domain.Email = map[string]*domain.Email{
 		CC: []domain.NamedEmailAddress{
 			domain.NewNamedEmailAddress("finance@example.org", "Finance Department"),
 		},
-		ReceivedAt:  time.Date(2026, 6, 14, 16, 45, 0, 0, time.UTC),
-		SentAt:      time.Date(2026, 6, 14, 16, 42, 0, 0, time.UTC),
-		IsRead:      true,
-		Folder:      "Inbox",
-		ThreadID:    "thread-b1",
-		Categories:  []string{"Amber"},
-		Attachments: []domain.NamedEmailAttachment{},
+		ReceivedAt: time.Date(2026, 6, 14, 16, 45, 0, 0, time.UTC),
+		SentAt:     time.Date(2026, 6, 14, 16, 42, 0, 0, time.UTC),
+		IsRead:     true,
+		Folder:     "Inbox",
+		ThreadID:   "thread-b1",
+		Categories: []string{"Amber"},
+		Attachments: []domain.NamedEmailAttachment{
+			domain.NewNamedEmailAttachment("a2", "budget-chart.png", "image/png"),
+		},
 	},
 	"e3": {
 		ID:      "e3",
@@ -153,14 +182,16 @@ var emailData map[string]*domain.Email = map[string]*domain.Email{
 		To: []domain.NamedEmailAddress{
 			domain.NewNamedEmailAddress("accounts@example.org", "Accounts Payable"),
 		},
-		CC:          []domain.NamedEmailAddress{},
-		ReceivedAt:  time.Date(2026, 6, 13, 8, 15, 0, 0, time.UTC),
-		SentAt:      time.Date(2026, 6, 13, 8, 12, 0, 0, time.UTC),
-		IsRead:      false,
-		Folder:      "Inbox",
-		ThreadID:    "thread-i1",
-		Categories:  []string{"Yellow"},
-		Attachments: []domain.NamedEmailAttachment{},
+		CC:         []domain.NamedEmailAddress{},
+		ReceivedAt: time.Date(2026, 6, 13, 8, 15, 0, 0, time.UTC),
+		SentAt:     time.Date(2026, 6, 13, 8, 12, 0, 0, time.UTC),
+		IsRead:     false,
+		Folder:     "Inbox",
+		ThreadID:   "thread-i1",
+		Categories: []string{"Yellow"},
+		Attachments: []domain.NamedEmailAttachment{
+			domain.NewNamedEmailAttachment("a3", "invoice-2026-0642.pdf", "application/pdf"),
+		},
 	},
 	"e4": {
 		ID:      "e4",

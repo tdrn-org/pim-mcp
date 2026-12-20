@@ -77,6 +77,12 @@ func (p *Provider) GetEmail(ctx context.Context, id string) (*domain.Email, erro
 	}
 	headers := newHeaders().WithDefaults().WithPreferTextContentType().Headers()
 	requestConfig := &users.ItemMessagesMessageItemRequestBuilderGetRequestConfiguration{
+		QueryParameters: &users.ItemMessagesMessageItemRequestBuilderGetQueryParameters{
+			// Attachments are a navigation property and are only included in the
+			// response when expanded. The nested select keeps contentBytes out of
+			// the response — the metadata is all the email needs.
+			Expand: []string{"attachments($select=id,name,contentType)"},
+		},
 		Headers: headers,
 	}
 	response, err := client.Me().Messages().ByMessageId(id).Get(ctx, requestConfig)
@@ -92,7 +98,7 @@ func (p *Provider) GetEmailAttachment(ctx context.Context, emailID, attachmentID
 	if err != nil {
 		return nil, nil, err
 	}
-	headers := newHeaders().WithDefaults().WithPreferTextContentType().Headers()
+	headers := newHeaders().WithDefaults().Headers()
 	requestConfig := &users.ItemMessagesItemAttachmentsAttachmentItemRequestBuilderGetRequestConfiguration{
 		Headers: headers,
 	}
@@ -102,7 +108,7 @@ func (p *Provider) GetEmailAttachment(ctx context.Context, emailID, attachmentID
 	}
 	fileAttachment, ok := response.(models.FileAttachmentable)
 	if !ok {
-		return nil, nil, fmt.Errorf("invalid email attachment request")
+		return nil, nil, fmt.Errorf("email attachment '%s' is not a file attachment", attachmentID)
 	}
 	attachment := domain.NewNamedEmailAttachment(ptrString(fileAttachment.GetId()), ptrString(fileAttachment.GetName()), ptrString(fileAttachment.GetContentType()))
 	return &attachment, fileAttachment.GetContentBytes(), nil

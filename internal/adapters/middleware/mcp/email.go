@@ -18,6 +18,9 @@ package mcp
 
 import (
 	"context"
+	"fmt"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -27,6 +30,7 @@ import (
 func addEmailTools(server *mcp.Server, caps domain.ProviderCapabilities, provider domain.EmailProvider) {
 	addSearchEmailsTool(server, provider)
 	addGetEmailTool(server, provider)
+	addGetEmailAttachmentTool(server, provider)
 	if caps.AccessMode == domain.ReadWrite {
 		if writeProvider, ok := provider.(domain.EmailWriteProvider); ok {
 			addUpdateEmailTool(server, writeProvider)
@@ -87,6 +91,16 @@ type GetEmailParams struct {
 	ID string `json:"id" jsonschema:"ID of the email to return."`
 }
 
+type GetEmailAttachmentParams struct {
+	EmailID      string `json:"email_id"      jsonschema:"ID of the email the attachment belongs to."`
+	AttachmentID string `json:"attachment_id" jsonschema:"ID of the attachment (see getEmail output)."`
+}
+
+type EmailAttachmentContentOutput struct {
+	EmailAttachmentOutput
+	Size int `json:"size" jsonschema:"The size of the attachment content in bytes."`
+}
+
 type SearchEmailOutput struct {
 	Emails []*EmailSummaryOutput `json:"emails"`
 }
@@ -105,18 +119,19 @@ type EmailSummaryOutput struct {
 }
 
 type EmailOutput struct {
-	ID         string                    `json:"id" jsonschema:"ID of the email."`
-	Subject    string                    `json:"subject" jsonschema:"The subject of the email"`
-	Body       string                    `json:"body" jsonschema:"The body of the email"`
-	From       NamedEmailAddressOutput   `json:"from" jsonschema:"The sender address of the email"`
-	To         []NamedEmailAddressOutput `json:"tos" jsonschema:"The TO: receiver addresses of the email"`
-	CC         []NamedEmailAddressOutput `json:"ccs" jsonschema:"The CC: receiver addresses of the email"`
-	Folder     string                    `json:"folder" jsonschema:"The parent folder ID of the email."`
-	ReceivedAt time.Time                 `json:"received_at" jsonschema:"The receive time of the email (RFC3339 format)."`
-	SentAt     time.Time                 `json:"sent_at" jsonschema:"The sent time of the email (RFC3339 format)."`
-	IsRead     bool                      `json:"is_read" jsonschema:"The read status of the email"`
-	ThreadID   string                    `json:"thread_id" jsonschema:"The thread ID of the email"`
-	Categories []string                  `json:"categories" jsonschema:"The categories assigned to the email"`
+	ID          string                    `json:"id" jsonschema:"ID of the email."`
+	Subject     string                    `json:"subject" jsonschema:"The subject of the email"`
+	Body        string                    `json:"body" jsonschema:"The body of the email"`
+	From        NamedEmailAddressOutput   `json:"from" jsonschema:"The sender address of the email"`
+	To          []NamedEmailAddressOutput `json:"tos" jsonschema:"The TO: receiver addresses of the email"`
+	CC          []NamedEmailAddressOutput `json:"ccs" jsonschema:"The CC: receiver addresses of the email"`
+	Folder      string                    `json:"folder" jsonschema:"The parent folder ID of the email."`
+	ReceivedAt  time.Time                 `json:"received_at" jsonschema:"The receive time of the email (RFC3339 format)."`
+	SentAt      time.Time                 `json:"sent_at" jsonschema:"The sent time of the email (RFC3339 format)."`
+	IsRead      bool                      `json:"is_read" jsonschema:"The read status of the email"`
+	ThreadID    string                    `json:"thread_id" jsonschema:"The thread ID of the email"`
+	Categories  []string                  `json:"categories" jsonschema:"The categories assigned to the email"`
+	Attachments []EmailAttachmentOutput   `json:"attachments" jsonschema:"The attachments of the email"`
 }
 
 func toEmailSummaryOutputs(emails []*domain.Email) *SearchEmailOutput {
@@ -141,20 +156,66 @@ func toEmailSummaryOutputs(emails []*domain.Email) *SearchEmailOutput {
 
 func toEmailOutput(email *domain.Email) *EmailOutput {
 	output := &EmailOutput{
-		ID:         email.ID,
-		Subject:    email.Subject,
-		Body:       email.Body,
-		From:       toNamedEmailAddressOutput(email.From),
-		To:         toNamedEmailAddressOutputs(email.To),
-		CC:         toNamedEmailAddressOutputs(email.CC),
-		Folder:     email.Folder,
-		ReceivedAt: email.ReceivedAt,
-		SentAt:     email.SentAt,
-		IsRead:     email.IsRead,
-		ThreadID:   email.ThreadID,
-		Categories: email.Categories,
+		ID:          email.ID,
+		Subject:     email.Subject,
+		Body:        email.Body,
+		From:        toNamedEmailAddressOutput(email.From),
+		To:          toNamedEmailAddressOutputs(email.To),
+		CC:          toNamedEmailAddressOutputs(email.CC),
+		Folder:      email.Folder,
+		ReceivedAt:  email.ReceivedAt,
+		SentAt:      email.SentAt,
+		IsRead:      email.IsRead,
+		ThreadID:    email.ThreadID,
+		Categories:  email.Categories,
+		Attachments: toEmailAttachmentOutputs(email.Attachments),
 	}
 	return output
+}
+
+func addGetEmailAttachmentTool(server *mcp.Server, provider domain.EmailProvider) {
+	tool := &mcp.Tool{
+		Name:        "getEmailAttachment",
+		Description: "Gets an email attachment including its content. Image attachments are returned as image content, other attachments as embedded resource.",
+	}
+	handler := func(ctx context.Context, req *mcp.CallToolRequest, params *GetEmailAttachmentParams) (*mcp.CallToolResult, any, error) {
+		attachment, content, err := provider.GetEmailAttachment(ctx, params.EmailID, params.AttachmentID)
+		if err != nil {
+			return nil, nil, err
+		}
+		contentType := attachment.ContentType
+		if contentType == "" {
+			contentType = "application/octet-stream"
+		}
+		output := &EmailAttachmentContentOutput{
+			EmailAttachmentOutput: EmailAttachmentOutput{
+				ID:          attachment.ID,
+				Name:        attachment.Name,
+				ContentType: contentType,
+			},
+			Size: len(content),
+		}
+		result := &mcp.CallToolResult{
+			Content: []mcp.Content{
+				&mcp.TextContent{
+					Text: fmt.Sprintf("Email attachment %q (%s, %d bytes)", attachment.Name, contentType, len(content)),
+				},
+			},
+		}
+		if strings.HasPrefix(contentType, "image/") {
+			result.Content = append(result.Content, &mcp.ImageContent{Data: content, MIMEType: contentType})
+		} else {
+			result.Content = append(result.Content, &mcp.EmbeddedResource{
+				Resource: &mcp.ResourceContents{
+					URI:      fmt.Sprintf("pim-mcp://email-attachment/%s/%s/%s", url.PathEscape(params.EmailID), url.PathEscape(params.AttachmentID), url.PathEscape(attachment.Name)),
+					MIMEType: contentType,
+					Blob:     content,
+				},
+			})
+		}
+		return result, output, nil
+	}
+	mcp.AddTool(server, tool, handler)
 }
 
 func addUpdateEmailTool(server *mcp.Server, provider domain.EmailWriteProvider) {
