@@ -23,6 +23,33 @@ import (
 	"github.com/tdrn-org/pim-mcp/internal/domain"
 )
 
+func TestEmailFilterRequestConfig(t *testing.T) {
+	since := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
+	category := "Judy"
+	tests := []struct {
+		name           string
+		filter         domain.EmailFilter
+		expectedFilter string
+	}{
+		{"no filter", domain.EmailFilter{}, ""},
+		{"unread only and category", domain.EmailFilter{UnreadOnly: true, Category: &category}, "(isRead eq false) and (categories/any(c:c eq 'Judy'))"},
+		{"since and category", domain.EmailFilter{Since: &since, Category: &category}, "(receivedDateTime ge 2026-12-20T00:00:00Z) and (categories/any(c:c eq 'Judy'))"},
+	}
+	provider := &Provider{}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			requestConfig := provider.emailFilterRequestConfig(test.filter)
+			actualFilter := ""
+			if requestConfig.QueryParameters.Filter != nil {
+				actualFilter = *requestConfig.QueryParameters.Filter
+			}
+			if actualFilter != test.expectedFilter {
+				t.Fatalf("filter = %q, expected %q", actualFilter, test.expectedFilter)
+			}
+		})
+	}
+}
+
 func TestEmailFilterParam(t *testing.T) {
 	since := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
 	category := "Judy"
