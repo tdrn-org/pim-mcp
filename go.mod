@@ -22,7 +22,7 @@ require (
 	github.com/tdrn-org/go-diff v0.1.7
 	github.com/tdrn-org/go-httpserver v0.1.7
 	github.com/tdrn-org/go-log v0.6.4
-	github.com/tdrn-org/go-paperless-ngx v0.2.0
+	github.com/tdrn-org/go-paperless-ngx v0.2.1
 	github.com/tdrn-org/go-tlsconf v0.0.15
 	github.com/thlib/go-timezone-local v0.1.0
 	golang.org/x/oauth2 v0.38.0

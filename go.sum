@@ -168,8 +168,8 @@ github.com/tdrn-org/go-httpserver v0.1.7 h1:h0FsOPQN3VnJ9PbAXAsR92Xx5CCEqjeLFnTA
 github.com/tdrn-org/go-httpserver v0.1.7/go.mod h1:g0ePyPycL3RfUIyD5us9oR+McSHVG1qh8GDAbwcXJRU=
 github.com/tdrn-org/go-log v0.6.4 h1:AvpO/nizfq5O+wq6rJNocXG4HsIvsUAhgIG/MOg5LGI=
 github.com/tdrn-org/go-log v0.6.4/go.mod h1:BlnqMMnt1DwQjJZuxMy0qSffPttdv6ubcod6mgGBvzA=
-github.com/tdrn-org/go-paperless-ngx v0.2.0 h1:IKU6Yl5X+G+hRUht85x+31aKhrM8D7c16YtPTYOxdd8=
-github.com/tdrn-org/go-paperless-ngx v0.2.0/go.mod h1:ulNMhiQO0YlTYC2DbQrJkXJNiol3Bxqxd2SJXjr37rQ=
+github.com/tdrn-org/go-paperless-ngx v0.2.1 h1:GmAgWQDYnjYjISwGvdaVIDvu7id0d5H3n8RYqC3K2BM=
+github.com/tdrn-org/go-paperless-ngx v0.2.1/go.mod h1:MvFhKC5P6T7lbWkGXmlBByzJ06fOE1XLPCFVv5jVm+g=
 github.com/tdrn-org/go-tlsconf v0.0.15 h1:VscbpWYkvVY8fJf3ncGgFRRAmRQWTL1Uxr5JP9zRz2U=
 github.com/tdrn-org/go-tlsconf v0.0.15/go.mod h1:1iL49P7ov0OfD08T4rgL3BJ7Zw3UZRNK45PcWa26SgE=
 github.com/tdrn-org/go-trace v0.0.2 h1:Kt8/SKARPZxBQgB6C1QkDWT1R9+pvDE9+oQ+1v9xbsc=
